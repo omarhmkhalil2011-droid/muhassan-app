@@ -15,7 +15,7 @@ workflows:
       - name: تحميل المكتبات
         script: flutter pub get
       - name: أيقونة التطبيق
-        script: dart run flutter_launcher_icons
+        script: dart run flutter_launcher_icons || echo "icon step skipped"
       - name: بناء ملف APK
         script: flutter build apk --release
     artifacts:
@@ -46,7 +46,7 @@ workflows:
           flutter pub get
           cd ios && pod install --repo-update
       - name: أيقونة التطبيق
-        script: dart run flutter_launcher_icons
+        script: dart run flutter_launcher_icons || echo "icon step skipped"
       - name: التوقيع
         script: xcode-project use-profiles
       - name: بناء ملف IPA
