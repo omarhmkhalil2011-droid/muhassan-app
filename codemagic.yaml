@@ -1,0 +1,59 @@
+# بناء تطبيق محسن أونلاين على Codemagic — من غير ما تنزّل حاجة على جهازك
+workflows:
+  android-apk:
+    name: محسن - أندرويد (ملف APK للتجربة)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+    scripts:
+      - name: إنشاء ملفات أندرويد وآيفون
+        script: |
+          python3 -c "import base64;open('assets/icon.png','wb').write(base64.b64decode(open('assets/icon.b64').read()))"
+          flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
+          python3 scripts/setup_platforms.py
+      - name: تحميل المكتبات
+        script: flutter pub get
+      - name: أيقونة التطبيق
+        script: dart run flutter_launcher_icons
+      - name: بناء ملف APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+
+  # لما يبقى عندك حساب Apple Developer: اربط الحساب في إعدادات Codemagic (App Store Connect API key)
+  ios-testflight:
+    name: محسن - آيفون (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: Mohsen ASC Key
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: sa.baitkhabeer.mohsen
+    scripts:
+      - name: إنشاء ملفات أندرويد وآيفون
+        script: |
+          python3 -c "import base64;open('assets/icon.png','wb').write(base64.b64decode(open('assets/icon.b64').read()))"
+          flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
+          python3 scripts/setup_platforms.py
+      - name: تحميل المكتبات
+        script: |
+          flutter pub get
+          cd ios && pod install --repo-update
+      - name: أيقونة التطبيق
+        script: dart run flutter_launcher_icons
+      - name: التوقيع
+        script: xcode-project use-profiles
+      - name: بناء ملف IPA
+        script: flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
