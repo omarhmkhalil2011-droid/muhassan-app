@@ -9,7 +9,8 @@ workflows:
     scripts:
       - name: إنشاء ملفات أندرويد وآيفون
         script: |
-          python3 -c "import base64;open('assets/icon.png','wb').write(base64.b64decode(open('assets/icon.b64').read()))"
+          python3 -m pip install --quiet --user pillow 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
+          python3 scripts/make_icon.py || echo "icon generation skipped"
           flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
           python3 scripts/setup_platforms.py
       - name: تحميل المكتبات
@@ -38,7 +39,8 @@ workflows:
     scripts:
       - name: إنشاء ملفات أندرويد وآيفون
         script: |
-          python3 -c "import base64;open('assets/icon.png','wb').write(base64.b64decode(open('assets/icon.b64').read()))"
+          python3 -m pip install --quiet --user pillow 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
+          python3 scripts/make_icon.py || echo "icon generation skipped"
           flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
           python3 scripts/setup_platforms.py
       - name: تحميل المكتبات
