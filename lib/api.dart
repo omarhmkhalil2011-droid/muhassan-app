@@ -46,15 +46,61 @@ class Api {
     return j;
   }
 
-  static Future<void> requestOtp(String phone) =>
-      _send('POST', '/otp/request', body: {'phone': phone});
+  // ===== وضع التجربة: أي رقم + الرمز 1234 يدخلك ببيانات تجريبية =====
+  static const demoCode = '1234';
+  static const _demoToken = 'demo';
+
+  static Future<bool> isDemo() async => (await token()) == _demoToken;
+
+  static Future<void> requestOtp(String phone) async {
+    try {
+      await _send('POST', '/otp/request', body: {'phone': phone});
+    } catch (_) {
+      // لو الرسايل مش شغالة لسه، نكمّل عادي عشان رمز التجربة يشتغل
+    }
+  }
 
   static Future<void> verifyOtp(String phone, String code, String name) async {
+    if (code == demoCode) {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('demo_name', name);
+      await p.setString('demo_phone', phone);
+      await saveToken(_demoToken);
+      return;
+    }
     final j = await _send('POST', '/otp/verify', body: {'phone': phone, 'code': code, 'name': name});
     await saveToken(j['token'] as String);
   }
 
-  static Future<Map<String, dynamic>> me() => _send('GET', '/me');
+  static Future<Map<String, dynamic>> me() async {
+    if (await isDemo()) return _demoData();
+    return _send('GET', '/me');
+  }
+
+  static Future<Map<String, dynamic>> _demoData() async {
+    final p = await SharedPreferences.getInstance();
+    return {
+      'customer': {
+        'name': p.getString('demo_name') ?? 'عميل تجربة',
+        'phone': p.getString('demo_phone') ?? '0500000000',
+        'stamps': 3,
+        'goal': 5,
+        'left': 2,
+        'visits': 3,
+      },
+      'shop': {
+        'lat': 24.472931,
+        'lng': 39.644340,
+        'radius': 100,
+        'gift': 'هدية بقيمة ١٠ ريال على طلبك السادس 🎁 (والزيادة تدفعها عادي)',
+      },
+      'offers': [
+        {'icon': '🖨️', 'title': 'طباعة ملونة', 'desc': 'خصم ١٥٪ على الطباعة الملونة طول الأسبوع'},
+        {'icon': '📚', 'title': 'تجليد المذكرات', 'desc': 'التجليد الحلزوني بـ ٥ ريال بس'},
+        {'icon': '🎓', 'title': 'عرض الطلاب', 'desc': 'ورّي بطاقة الجامعة وخد خصم ١٠٪'},
+      ],
+    };
+  }
 
   /// بتتنادي من الخلفية لما العميل يدخل دايرة المحل
   static Future<void> enteredZone() => _send('POST', '/enter');
