@@ -57,9 +57,37 @@ jobs:
         run: |
           flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
           python3 scripts/setup_platforms.py
+      - name: signing (same key every build)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "no KEYSTORE_B64 secret - using debug key"; exit 0; fi
+          echo "$KS_B64" | base64 -d > android/app/upload.jks
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          cfg = (
+              "    signingConfigs {\n"
+              "        create(\"release\") {\n"
+              "            storeFile = file(\"upload.jks\")\n"
+              "            storePassword = System.getenv(\"KS_PASS\")\n"
+              "            keyAlias = \"upload\"\n"
+              "            keyPassword = System.getenv(\"KS_PASS\")\n"
+              "        }\n"
+              "    }\n"
+          )
+          assert "    buildTypes {" in s and 'signingConfigs.getByName("debug")' in s
+          s = s.replace("    buildTypes {", cfg + "    buildTypes {", 1)
+          s = s.replace('signingConfigs.getByName("debug")', 'signingConfigs.getByName("release")')
+          p.write_text(s)
+          print("release signing on")
+          PY
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build apk --release
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
       - name: rename
         run: cp build/app/outputs/flutter-apk/app-release.apk Muhassan.apk && ls -l Muhassan.apk
       - name: publish release
