@@ -12,7 +12,21 @@ const kInk = Color(0xFF111114);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final loggedIn = await Api.token() != null;
+  // لو حصل أي خطأ في شاشة، يظهر مكتوب بدل شاشة رمادي فاضية
+  ErrorWidget.builder = (d) => Material(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: Text('حصل خطأ، صوّر الشاشة دي:\n\n${d.exceptionAsString()}',
+                textDirection: TextDirection.rtl, style: const TextStyle(color: Colors.red, fontSize: 14)),
+          ),
+        ),
+      );
+  bool loggedIn = false;
+  try {
+    loggedIn = await Api.token() != null;
+  } catch (_) {}
   runApp(MohsenApp(loggedIn: loggedIn));
 }
 
