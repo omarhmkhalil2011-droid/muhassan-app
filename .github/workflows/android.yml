@@ -5,6 +5,9 @@ on:
     branches: [main]
 permissions:
   contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -17,19 +20,48 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: icon
+      - name: icon (م + هدية)
         run: |
-          python3 -m pip install --quiet pillow || true
-          python3 scripts/make_icon.py || echo "icon generation skipped"
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin fontconfig
+          mkdir -p ~/.fonts
+          curl -sSL -o ~/.fonts/Alexandria.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/alexandria/Alexandria%5Bwght%5D.ttf"
+          fc-cache -f
+          cat > /tmp/full.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="1024" height="1024">
+            <rect width="220" height="220" fill="#E6007E"/><g transform="translate(110 110) scale(0.86) translate(-110 -110)">
+              <circle cx="110" cy="110" r="96" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-dasharray="18 10" transform="rotate(-12 110 110)"/>
+              <text x="110" y="96" text-anchor="middle" font-family="Alexandria" font-weight="800" font-size="78" fill="#FFFFFF">م</text>
+              <circle cx="110" cy="166" r="25" fill="#FFD400"/>
+              <g transform="translate(110 166) scale(1.25) translate(-12 -12)" fill="none" stroke="#14121F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+              </g>
+            </g>
+          </svg>
+          SVG
+          cat > /tmp/fg.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="1024" height="1024">
+            <g transform="translate(110 110) scale(0.62) translate(-110 -110)">
+              <circle cx="110" cy="110" r="96" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-dasharray="18 10" transform="rotate(-12 110 110)"/>
+              <text x="110" y="96" text-anchor="middle" font-family="Alexandria" font-weight="800" font-size="78" fill="#FFFFFF">م</text>
+              <circle cx="110" cy="166" r="25" fill="#FFD400"/>
+              <g transform="translate(110 166) scale(1.25) translate(-12 -12)" fill="none" stroke="#14121F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+              </g>
+            </g>
+          </svg>
+          SVG
+          rsvg-convert /tmp/full.svg -o assets/icon.png
+          rsvg-convert /tmp/fg.svg -o assets/icon_fg.png
+          ls -l assets
       - name: create platforms
         run: |
           flutter create . --org sa.baitkhabeer --project-name mohsen --platforms android,ios
           python3 scripts/setup_platforms.py
       - run: flutter pub get
-      - run: dart run flutter_launcher_icons || echo "icon step skipped"
-      - run: flutter build apk --release --split-per-abi
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release
       - name: rename
-        run: cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Muhassan.apk && ls -l Muhassan.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk Muhassan.apk && ls -l Muhassan.apk
       - name: publish release
         env:
           GH_TOKEN: ${{ github.token }}
