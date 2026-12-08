@@ -78,7 +78,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: 24),
         Text('أهلاً بك في مُحَسَّن', style: titleStyle(28)),
         const SizedBox(height: 10),
-        const Text('كرت الولاء بتاع بيت الخبير للطباعة.\nاجمع ٥ أختام والطلب السادس عليك هدية 🎁',
+        const Text('كرت الولاء بتاع بيت الخبير للطباعة.\nاجمع ٥ أختام وخُد هدية بقيمة ١٠ ريال 🎁',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Colors.black54)),
         const Spacer(),
         FilledButton(onPressed: () => setState(() => step = 1), child: const Text('يلا نبدأ')),
