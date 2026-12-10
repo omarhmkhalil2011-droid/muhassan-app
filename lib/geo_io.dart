@@ -1,22 +1,51 @@
 import 'dart:ui';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:native_geofence/native_geofence.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 
 /// الدالة دي بتشتغل لوحدها في الخلفية — حتى لو التطبيق مقفول —
-/// أول ما الجوال يدخل دايرة المحل. بتبلّغ السيرفر، والسيرفر يبعت الـ SMS.
+/// أول ما الجوال يدخل دايرة المحل. بتجيب نص الرسالة من السيرفر وتطلّعها إشعار على الموبايل (ببلاش، من غير SMS).
 @pragma('vm:entry-point')
 Future<void> onShopZone(GeofenceCallbackParams params) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   if (params.event != GeofenceEvent.enter) return;
+  final prefs = await SharedPreferences.getInstance();
+  final last = prefs.getInt('last_notify') ?? 0;
+  final nowMs = DateTime.now().millisecondsSinceEpoch;
+  if (nowMs - last < const Duration(hours: 20).inMilliseconds) return; // إشعار واحد في اليوم بالكتير
+  String? body;
   try {
-    await Api.enteredZone();
+    final r = await Api.enteredZone();
+    if (r['notify'] is String) body = r['notify'] as String;
+    if (r['sent'] == false) return; // برّه مواعيد المحل أو اتبعت قريب
   } catch (_) {
-    // لو مفيش نت وقتها، مش هنبعت — المرة الجاية اللي يعدّي فيها هتشتغل
+    body = 'أنت جنب بيت الخبير دلوقتي 👀 تعال خد ختمك وقرّب من هديتك 🎁';
   }
+  if (body == null) return;
+  await prefs.setInt('last_notify', nowMs);
+  await showShopNotification(body);
+}
+
+Future<void> showShopNotification(String body) async {
+  final n = FlutterLocalNotificationsPlugin();
+  await n.initialize(const InitializationSettings(
+    android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    iOS: DarwinInitializationSettings(),
+  ));
+  await n.show(
+    7,
+    'بيت الخبير 🎁',
+    body,
+    const NotificationDetails(
+      android: AndroidNotificationDetails('near_shop', 'لما تقرب من المحل',
+          importance: Importance.high, priority: Priority.high),
+      iOS: DarwinNotificationDetails(),
+    ),
+  );
 }
 
 class Geo {
