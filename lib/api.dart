@@ -46,6 +46,12 @@ class Api {
     return j;
   }
 
+  /// تسجيل بالاسم والرقم بس (من غير رمز تحقق)
+  static Future<void> register(String phone, String name) async {
+    final j = await _send('POST', '/register', body: {'phone': phone, 'name': name});
+    await saveToken(j['token'] as String);
+  }
+
   static Future<void> requestOtp(String phone) =>
       _send('POST', '/otp/request', body: {'phone': phone});
 
@@ -57,5 +63,5 @@ class Api {
   static Future<Map<String, dynamic>> me() => _send('GET', '/me');
 
   /// بتتنادي من الخلفية لما العميل يدخل دايرة المحل
-  static Future<void> enteredZone() => _send('POST', '/enter');
+  static Future<Map<String, dynamic>> enteredZone() => _send('POST', '/enter');
 }
