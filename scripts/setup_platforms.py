@@ -54,6 +54,11 @@ def manifest(s):
 
 def gradle_kts(s):
     s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", s)
+    # flutter_local_notifications محتاجة desugaring
+    if "isCoreLibraryDesugaringEnabled" not in s:
+        s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+    if "desugar_jdk_libs" not in s:
+        s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
     return s
 
 def gradle_groovy(s):
