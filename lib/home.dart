@@ -258,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const Icon(Icons.location_on, color: kMagenta),
             const SizedBox(width: 10),
             const Expanded(
-              child: Text('فعّل الموقع «طول الوقت» عشان توصلك رسالة لما تعدّي جنب المحل',
+              child: Text('فعّل الموقع «طول الوقت» عشان يطلعلك إشعار لما تعدّي جنب المحل',
                   style: TextStyle(fontSize: 14)),
             ),
             TextButton(
