@@ -214,35 +214,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ]),
       ),
       const SizedBox(height: 14),
-      // ---- زرار الكود ----
-      Material(
-        color: kInk,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: _showCode,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                child: QrImageView(data: c['phone'] as String, size: 46, padding: EdgeInsets.zero),
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('ورّي كودك للكاشير', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                  SizedBox(height: 2),
-                  Text('دوس هنا يكبر عشان يصوّره', style: TextStyle(color: Colors.white60, fontSize: 13)),
-                ]),
-              ),
-              const Icon(Icons.qr_code_2, color: kYellow, size: 30),
-            ]),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
       // ---- الهدية ----
       _Tile(
         color: const Color(0xFFFFF4C2),
