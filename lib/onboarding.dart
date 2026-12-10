@@ -90,13 +90,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           });
           return;
         }
-        await Api.requestOtp(phone.text.trim());
-        code.clear();
-        _startTimer();
-        _go(2);
-        Future.delayed(const Duration(milliseconds: 350), () {
-          if (mounted) codeFocus.requestFocus();
-        });
+        await Api.register(phone.text.trim(), name.text.trim());
+        HapticFeedback.mediumImpact();
+        _go(3);
       });
 
   void _verify() => _run(() async {
@@ -212,13 +208,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Icon(Icons.lock_outline, size: 16, color: Colors.black38),
         SizedBox(width: 6),
         Expanded(
-          child: Text('هنبعتلك رمز تحقق في رسالة. رقمك محفوظ ومش هيتشارك مع حد.',
+          child: Text('رقمك هو كرت أختامك عند الكاشير. محفوظ ومش هيتشارك مع حد.',
               style: TextStyle(fontSize: 12.5, color: Colors.black54)),
         ),
       ]),
       const Spacer(),
       _PrimaryButton(
-        label: busy ? '' : 'أرسل الرمز',
+        label: busy ? '' : 'يلا ندخل',
         busy: busy,
         enabled: nameOk && phoneOk,
         onTap: _sendCode,
@@ -326,7 +322,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: const Column(children: [
             _Bullet(icon: Icons.directions_walk, text: 'لما تعدّي على بُعد ١٠٠ متر من بيت الخبير'),
             SizedBox(height: 8),
-            _Bullet(icon: Icons.sms_outlined, text: 'توصلك رسالة بعدد أختامك والباقي على هديتك'),
+            _Bullet(icon: Icons.notifications_active_outlined, text: 'يطلعلك إشعار بعدد أختامك والباقي على هديتك'),
             SizedBox(height: 8),
             _Bullet(icon: Icons.shield_outlined, text: 'مش بنتابع مكانك.. الجوال بس بيعرف لو دخلت دايرة المحل'),
           ]),
