@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 import 'home.dart';
 import 'onboarding.dart';
+import 'web_shell.dart';
 
 const kMagenta = Color(0xFFE6007E);
 const kCyan = Color(0xFF00A3E0);
@@ -67,7 +68,7 @@ class MohsenApp extends StatelessWidget {
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD5D6DC))),
         ),
       ),
-      home: loggedIn ? const HomeScreen() : const OnboardingScreen(),
+      home: const WebShell(),
     );
   }
 }
