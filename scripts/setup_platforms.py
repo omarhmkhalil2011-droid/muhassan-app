@@ -127,4 +127,86 @@ def podfile(s):
 patch("ios/Runner/Info.plist", plist)
 patch("ios/Runner/AppDelegate.swift", appdelegate)
 patch("ios/Podfile", podfile)
+# ---------- Android: شاشة تعرض سبب القفل + إيقاف R8 ----------
+# لو التطبيق قفل لوحده، المرة الجاية بيفتح على شاشة فيها سبب المشكلة بدل ما يقفل تاني.
+KT_DIR = ROOT / "android/app/src/main/kotlin/sa/baitkhabeer/mohsen"
+if KT_DIR.exists():
+    (KT_DIR / "CrashApp.kt").write_text('''package sa.baitkhabeer.mohsen
+
+import android.app.Application
+import android.content.Context
+import java.io.PrintWriter
+import java.io.StringWriter
+
+class CrashApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                val sw = StringWriter(); e.printStackTrace(PrintWriter(sw))
+                getSharedPreferences("crash", Context.MODE_PRIVATE).edit()
+                    .putString("trace", sw.toString().take(6000)).commit()
+            } catch (_: Throwable) {}
+            prev?.uncaughtException(t, e)
+        }
+    }
+}
+''', encoding="utf8")
+    (KT_DIR / "LaunchActivity.kt").write_text('''package sa.baitkhabeer.mohsen
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class LaunchActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val p = getSharedPreferences("crash", Context.MODE_PRIVATE)
+        val trace = p.getString("trace", null)
+        if (trace == null) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+        p.edit().remove("trace").commit()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 80, 40, 40); setBackgroundColor(Color.WHITE) }
+        box.addView(TextView(this).apply { text = "التطبيق قفل المرة اللي فاتت. صوّر الشاشة دي وابعتها:"; textSize = 18f; setTextColor(Color.BLACK) })
+        box.addView(Button(this).apply { text = "افتح التطبيق تاني"; setOnClickListener { startActivity(Intent(this@LaunchActivity, MainActivity::class.java)); finish() } })
+        box.addView(TextView(this).apply { text = trace; textSize = 11f; setTextColor(Color.RED); setTextIsSelectable(true) })
+        setContentView(ScrollView(this).apply { addView(box) })
+    }
+}
+''', encoding="utf8")
+    print("crash screen added")
+
+def crash_manifest(s):
+    if "LaunchActivity" in s:
+        return s
+    s = s.replace('android:name="${applicationName}"', 'android:name=".CrashApp"', 1)
+    # نشيل LAUNCHER من MainActivity ونحطه على LaunchActivity
+    s = re.sub(r'\s*<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', "", s, count=1)
+    launch = """        <activity android:name=".LaunchActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+"""
+    return s.replace("</application>", launch + "    </application>", 1)
+
+def no_r8(s):
+    if "isMinifyEnabled" in s:
+        return s
+    return re.sub(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            isMinifyEnabled = false\n            isShrinkResources = false", s, count=1)
+
+patch("android/app/src/main/AndroidManifest.xml", crash_manifest)
+patch("android/app/build.gradle.kts", no_r8)
+print("android crash screen + no R8 ✓")
 print("done ✓")
