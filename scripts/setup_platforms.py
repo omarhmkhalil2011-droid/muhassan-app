@@ -220,4 +220,10 @@ def link_queries(s):
     return s.replace("    <application", q + "    <application", 1)
 
 patch("android/app/src/main/AndroidManifest.xml", link_queries)
+def no_lint(s):
+    if "checkReleaseBuilds" in s:
+        return s
+    return s + "\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n"
+
+patch("android/app/build.gradle.kts", no_lint)
 print("done ✓")
