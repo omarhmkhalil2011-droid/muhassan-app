@@ -209,4 +209,15 @@ def no_r8(s):
 patch("android/app/src/main/AndroidManifest.xml", crash_manifest)
 patch("android/app/build.gradle.kts", no_r8)
 print("android crash screen + no R8 ✓")
+def link_queries(s):
+    if "android.intent.action.DIAL" in s:
+        return s
+    q = """    <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>
+    </queries>
+"""
+    return s.replace("    <application", q + "    <application", 1)
+
+patch("android/app/src/main/AndroidManifest.xml", link_queries)
 print("done ✓")
